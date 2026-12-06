@@ -1,0 +1,15 @@
+# Environment & Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Temporary data
+*.log
