@@ -1,0 +1,52 @@
+groups:
+  - name: infrastructure_and_service_alerts
+    rules:
+      # ۱. قطعی هر کدام از Targetها یا Exporterها
+      - alert: ServiceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service {{ $labels.job }} is down"
+          description: "Target {{ $labels.instance }} (job: {{ $labels.job }}) has been unreachable for more than 30 seconds."
+
+      # ۲. توقف عمدی یا کرش کانتینر دیتابیس (Redis)
+      - alert: DatabaseContainerDown
+        expr: absent(container_last_seen{name="target-redis"})
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis database container is down"
+          description: "Container target-redis is no longer reported by cAdvisor for more than 30 seconds."
+
+      # ۳. مصرف بالای CPU در سطح سرور (Node Exporter)
+      - alert: HighHostCPUUsage
+        expr: 100 - (avg(irate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > 75
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Host CPU usage detected"
+          description: "Host CPU usage is above 75% (current: {{ printf \"%.1f\" $value }}%)."
+
+      # ۴. مصرف بالای CPU در سطح کانتینر (مناسب برای رصد دقیق در تست بار ab)
+      - alert: HighContainerCPUUsage
+        expr: sum by (name) (rate(container_cpu_usage_seconds_total{name=~"target-.*"}[1m])) * 100 > 50
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on container {{ $labels.name }}"
+          description: "Container {{ $labels.name }} CPU usage exceeded 50% (current: {{ printf \"%.1f\" $value }}%)."
+
+      # ۵. مصرف بالای حافظه RAM
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 80
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Memory usage detected"
+          description: "Host memory usage is above 80% (current: {{ printf \"%.1f\" $value }}%)."
